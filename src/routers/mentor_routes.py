@@ -23,22 +23,22 @@ class Mentor(BaseModel):
     
 class MentorUpdate(BaseModel):
     first_name: Optional[str] = None
-    last_name: Optional[int] = None
+    last_name: Optional[str] = None
     degree: Optional[List[str]] = None
     job_history: Optional[List[str]] = None
     current_career: Optional[str] = None
     location: Optional[str] = None
     age: Optional[int] = None
-    skills:Optional[List[str]]
-    bio:Optional[str]
-    expertise:Optional[str]
+    skills:Optional[List[str]] = None
+    bio:Optional[str] = None
+    expertise:Optional[str] = None
 
 def get_db():
-  try:
-    db = SessionLocal()
-    yield db
-  finally:
-    db.close()  
+    try:
+        db = SessionLocal()
+        yield db
+    finally:
+        db.close()  
     
     
 router = APIRouter(
@@ -53,7 +53,7 @@ async def create_mentor(mentor: Mentor, req: Request, db: Session = Depends(get_
     user_id = req.state.user_id 
 
     user = db.query(models.User).filter(models.User.id == user_id).first()
-  
+
     if not user:
         raise HTTPException(status_code=404, detail="Authenticated user not found")
 
@@ -119,7 +119,6 @@ async def delete_mentor(mentor_id : str, db:Session = Depends(get_db)):
         
         db.delete(mentor)
         db.commit()
-        db.refresh(mentor)
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Internal service error: {e}")  
@@ -129,11 +128,13 @@ async def update_mentor(mentor_update: MentorUpdate, mentor_id : str, db: Sessio
     try:
         mentor = db.query(models.MentorProfile).filter(models.MentorProfile.id == mentor_id).first()
         
+        print(mentor_update)
+        
         if not mentor:
             raise HTTPException(status_code=404, detail=f"Can't find mentor with that ID")
         
-        mentor = mentor_update.model_dump(exclude_unset=True)
-        for key, value in mentor.items():
+        update_data = mentor_update.model_dump(exclude_unset=True)
+        for key, value in update_data.items():
             setattr(mentor, key, value)
             
         db.commit()
@@ -147,4 +148,4 @@ async def update_mentor(mentor_update: MentorUpdate, mentor_id : str, db: Sessio
             }
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Internal service error")    
+        raise HTTPException(status_code=500, detail=f"Internal service error: {e}")    

@@ -6,25 +6,38 @@ from pydantic import BaseModel
 from src.utils.dependencies import get_current_user
 from typing import Optional, List
 
+
+class Degree(BaseModel):
+    degree: str
+    institution: str
+    year: Optional[int] = None  
+
 class Profile(BaseModel):
   sport:str
   age:int
-  degree:str
+  degrees:List[Degree]
   interests:list
   years_pro:int
   bio:str
-  certifications:list
+  certifications:Optional[List[str]] = None
+  current_location:str
+  desired_location:list
+  soft_skills: list
+  hard_skills: list
   
-  # For updating a profile — all optional
 class ProfileUpdate(BaseModel):
     sport: Optional[str] = None
     age: Optional[int] = None
-    degree: Optional[str] = None
+    degrees: Optional[Degree] = None
     interests: Optional[List[str]] = None
     years_pro: Optional[int] = None
     bio: Optional[str] = None
     certifications: Optional[List[str]] = None
-  
+    curent_location:Optional[str] = None
+    desired_location:Optional[List[str]] = None
+    soft_skills: Optional[List[str]] = []
+    hard_skills: Optional[List[str]] = []
+    
 def get_db():
   try:
     db = SessionLocal()
@@ -45,20 +58,21 @@ router = APIRouter(
 async def create_profile(profile : Profile, request:Request, db: Session = Depends(get_db)):
   try:
     user_id = request.state.user_id
-    user_profile = db.query(models.AthleteProfile).filter(models.AthleteProfile.user_id == user_id).first()
-        
-    if user_profile:
+    athlete_profile = db.query(models.AthleteProfile).filter(models.AthleteProfile.user_id == user_id).first()
+    user_profile = db.query(models.User).filter(models.User.id == user_id).first()
+          
+    if athlete_profile:
       raise HTTPException(status_code=409, detail=f"User already has a profile linked to their account")
     
-    if user.role != 'athlete':
+    if user_profile.role != 'athlete':
       raise HTTPException(status_code=409, detail=f"User role needs to be an athlete")
     
-    user_profile = models.AthleteProfile(user_id=user_id, sport = profile.sport, age=profile.age, degree=profile.degree, interests=profile.interests, years_pro=profile.years_pro, bio=profile.bio, certifications=profile.certifications)
+    athlete_profile = models.AthleteProfile(**profile.model_dump(), user_id=user_id)
     
     
-    db.add(user_profile)
+    db.add(athlete_profile)
     db.commit()
-    db.refresh(user_profile)
+    db.refresh(athlete_profile)
     
     models.User
     
